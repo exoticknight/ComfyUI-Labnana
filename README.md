@@ -85,16 +85,20 @@ pure-free accounts may also receive retryable busy responses at peak times.
 | gpt-image-2 | openai | 1K/2K/4K | 4 | 4/6/10 |
 | gpt-image-2.5-flare | openai | 1K/2K/4K | 4 | Live estimate; same as Sunburst |
 | gpt-image-2.5-sunburst | openai | 1K/2K/4K | 4 | Live estimate; same as Flare |
+| gpt-image-2.6 | openai | 1K/2K/4K (4K requires an active subscription) | 4 | 4/6/10 |
 | wan2.7-image-pro | alibaba | 1K/2K/4K (4K text-to-image only) | 9 | 6/8/12 |
 | wan2.7-image | alibaba | 1K/2K | 9 | 4/6 |
 | seedream-5-0-pro | bytedance | 1K/2K | 10 | 6/15 |
+| seedream-5-5 | bytedance | 1K/2K | 10 | 6/15 |
 
 Aspect ratios depend on the model:
 
 - Wan2.7: `1:1, 3:4, 4:3, 9:16, 16:9`;
 - Gemini 3 Pro Image and GPT-Image-2: the eight common ratios through `21:9`;
-- GPT-Image-2.5 Flare and Sunburst: 10 ratios, adding `4:5` and `5:4`;
-- Gemini 3.1 Flash Image and Seedream 5.0 Pro: all 12 ratios, including `1:4, 4:1, 1:8, 8:1`.
+- GPT-Image-2.5 Flare, Sunburst and GPT-Image-2.6: the eight common ratios plus `4:5` and `5:4`;
+- Gemini 3.1 Flash Image and Seedream 5.0 Pro / 5.5: the eight common ratios plus `1:4, 4:1, 1:8, 8:1`.
+
+Seedream 5.5's extreme ratios follow the [model-specific integration guide](https://labnana.com/docs/openapi/guide). The OpenAPI reference describes those ratios differently; live confirmation is pending.
 
 GPT-Image-2.5 Flare favors speed; Sunburst favors richer detail. Both tiers cost the same, and the **Estimate Credits** node returns the current price for the selected size.
 
@@ -144,8 +148,12 @@ python -m ruff check .
 ```
 
 With `LABNANA_API_KEY` configured locally, `python tests/test_live_models.py`
-requests free 1K estimates for both new models. Add `--generate` to generate one
+requests free 1K estimates for Flare and Sunburst. Add `--generate` to generate one
 1K image per model when both estimates allow it; generation consumes credits.
+
+Run `python tests/probe_model_ratios.py` to compare GPT-Image-2.6 and Seedream
+5.5's local 1K aspect-ratio rules with the live estimate endpoint, without
+submitting generation tasks.
 
 <details>
 <summary><b>Node → API endpoint mapping</b></summary>

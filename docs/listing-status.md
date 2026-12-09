@@ -1,15 +1,26 @@
 # ComfyUI-Labnana 收录申请清单（Listing Status）
 
 > 目标：调研 ComfyUI 生态中所有可收录 ComfyUI-Labnana 的榜单（排行榜）、Awesome 列表、市场与目录，并逐个提交收录申请。
-> 最后更新：2026-10-22（UTC）
+> 最后更新：2026-12-09
 
-## 一、官方渠道（✅ 已完成）
+## 一、官方渠道
 
 | 渠道 | 状态 | 说明 |
 |---|---|---|
-| [Comfy Registry](https://registry.comfy.org/publishers/exoticknight/nodes/comfyui-labnana) | ✅ 已发布 v2.0.4 | 官方节点市场；`Publish to Comfy registry` 流水线最近 5 次全部成功（最后 2026-08-22） |
-| [ComfyUI-Manager](https://github.com/ltdrdata/ComfyUI-Manager) | ✅ 自动收录 | 已上 Registry 的节点会被 Manager 自动收录，无需再改 `custom-node-list.json` |
+| [Comfy Registry](https://registry.comfy.org/publishers/exoticknight/nodes/comfyui-labnana) | 2.0.4 Active；2.0.5 Flagged | [2.0.5 上传成功](https://github.com/exoticknight/ComfyUI-Labnana/actions/runs/39804062965)，Registry 审核状态见下文 |
+| [ComfyUI-Manager](https://github.com/ltdrdata/ComfyUI-Manager) | 已自动收录 | 上架后的具体版本仍受 Registry 状态影响，待复核后确认 Manager 的安装结果 |
 | [ComfyUI Frontend registry-census](https://github.com/Comfy-Org/ComfyUI_frontend) | ✅ 已在册 | `scripts/registry-census/corpus.pins.json` 已包含 comfyui-labnana |
+
+### 2.0.5 Registry 复核
+
+[Registry 扫描报告](https://api.comfy.org/nodes/comfyui-labnana/versions?include_status_reason=true)列出四条 `info` 级 YARA 发现，节点提取状态为 `pending`：
+
+| 规则 | 2.0.5 中的命中位置与用途 |
+|---|---|
+| `python_network_operations` | `nodes.py:400` 下载工作流提供的图片 URL；`labnana_api/client.py:232` 下载 Labnana 任务结果。两处 GET 都不使用持有 API Key 的客户端 Session。 |
+| `python_environment_manipulation` | `labnana_api/client.py:69,91` 读取 API Key 与自定义服务地址开关；`tests/test_offline.py:233` 等行临时设置并恢复测试进程的环境变量。 |
+
+发布前向 Registry 维护方申请人工复核，说明上述联网与密钥用途，再确认 Registry 状态和 Manager 安装路径。报告对应的是已上传的 2.0.5，而不是本地待发布版本。
 
 ## 二、自动同步目录（无需申请，源自 Registry / Manager 数据）
 

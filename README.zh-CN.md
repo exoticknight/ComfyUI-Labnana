@@ -80,16 +80,20 @@ git clone https://github.com/exoticknight/ComfyUI-Labnana.git
 | gpt-image-2 | openai | 1K/2K/4K | 4 | 4/6/10 |
 | gpt-image-2.5-flare | openai | 1K/2K/4K | 4 | 实时估价；与 Sunburst 同价 |
 | gpt-image-2.5-sunburst | openai | 1K/2K/4K | 4 | 实时估价；与 Flare 同价 |
+| gpt-image-2.6 | openai | 1K/2K/4K（4K 需要有效订阅） | 4 | 4/6/10 |
 | wan2.7-image-pro | alibaba | 1K/2K/4K(4K 仅文生图) | 9 | 6/8/12 |
 | wan2.7-image | alibaba | 1K/2K | 9 | 4/6 |
 | seedream-5-0-pro | bytedance | 1K/2K | 10 | 6/15 |
+| seedream-5-5 | bytedance | 1K/2K | 10 | 6/15 |
 
 宽高比按模型区分:
 
 - Wan2.7:`1:1, 3:4, 4:3, 9:16, 16:9`;
 - Gemini 3 Pro Image 与 GPT-Image-2:截至 `21:9` 的 8 种通用比例;
-- GPT-Image-2.5 Flare 与 Sunburst:10 种比例,新增 `4:5` 和 `5:4`;
-- Gemini 3.1 Flash Image 与 Seedream 5.0 Pro:全部 12 种比例,包括 `1:4, 4:1, 1:8, 8:1`。
+- GPT-Image-2.5 Flare、Sunburst 和 GPT-Image-2.6：8 种通用比例加 `4:5`、`5:4`；
+- Gemini 3.1 Flash Image 与 Seedream 5.0 Pro / 5.5：8 种通用比例加 `1:4, 4:1, 1:8, 8:1`。
+
+Seedream 5.5 的极端比例以[接入指南](https://labnana.com/docs/openapi/guide)中的模型说明为准；接口参考文档说法不同，待用免费预估接口核实。
 
 GPT-Image-2.5 Flare 更快,Sunburst 细节更丰富;两档同价,具体积分由 **Estimate Credits** 节点按当前尺寸实时查询。
 
@@ -137,12 +141,15 @@ python tests/test_offline.py
 python -m ruff check .
 ```
 
-配置好本机 `LABNANA_API_KEY` 后,运行 `python tests/test_live_models.py` 免费查询新模型的 1K 估价。加 `--generate` 会在估价允许时各生成一张 1K 图片,并消耗相应积分:
+配置好本机 `LABNANA_API_KEY` 后，运行 `python tests/test_live_models.py` 免费查询 Flare 和 Sunburst 的 1K 估价。加 `--generate` 会在估价允许时各生成一张 1K 图片，并消耗相应积分：
 
 ```
 python tests/test_live_models.py
 python tests/test_live_models.py --generate
 ```
+
+运行 `python tests/probe_model_ratios.py` 可用免费预估接口核对 GPT-Image-2.6
+和 Seedream 5.5 的本地 1K 宽高比规则，不会提交生成任务。
 
 <details>
 <summary><b>节点 → API 接口对照</b></summary>

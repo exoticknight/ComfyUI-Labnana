@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added GPT-Image-2.6 and Seedream 5.5 to generation, credit estimation, and
+  asynchronous task submission, with per-model size and reference-image limits.
+
 ## 2.0.5 - 2026-10-22
 
 - Added GPT-Image-2.5 Flare and Sunburst with model-aware size, aspect-ratio and

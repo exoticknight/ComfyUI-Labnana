@@ -44,9 +44,9 @@ def _generation_inputs(extra_required=None, extra_optional=None):
         "model": (MODEL_NAMES, {"default": MODEL_NAMES[0]}),
         "image_size": (IMAGE_SIZES, {
             "default": "2K",
-            "tooltip": "4K is unsupported on wan2.7-image / "
-                       "seedream-5-0-pro and on reference-guided "
-                       "wan2.7-image-pro requests."}),
+            "tooltip": "4K is unsupported on wan2.7-image, Seedream 5.0 Pro "
+                       "and 5.5, and reference-guided wan2.7-image-pro requests. "
+                       "GPT-Image-2.6 requires an active subscription for 4K."}),
         "aspect_ratio": (ASPECT_RATIOS, {
             "default": "1:1",
             "tooltip": "Supported ratios depend on the selected model; "

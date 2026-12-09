@@ -37,11 +37,13 @@ def test_node_schemas():
 
     for key in ("LabnanaImageGeneration",
                 "LabnanaEstimateCredits", "LabnanaSubmitTask"):
-        assert "system_prompt" in mappings[key].INPUT_TYPES()["optional"], key
-    model_choices = mappings["LabnanaImageGeneration"].INPUT_TYPES()["required"]["model"][0]
-    assert "gpt-image-2.5-flare" in model_choices
-    assert "gpt-image-2.5-sunburst" in model_choices
-    print("OK  system_prompt input present on generation nodes")
+        schema = mappings[key].INPUT_TYPES()
+        assert "system_prompt" in schema["optional"], key
+        choices, options = schema["required"]["model"]
+        assert {"gpt-image-2.5-flare", "gpt-image-2.5-sunburst",
+                "gpt-image-2.6", "seedream-5-5"} <= set(choices), key
+        assert options["default"] == "gemini-3-pro-image", key
+    print("OK  model choices and system_prompt on generation nodes")
 
 
 def test_subscription_outputs():
@@ -91,10 +93,15 @@ def test_payload_building():
     p3 = imaging.build_payload("gpt-image-2", "", "1K", "1:1",
                                system_prompt="only system")
     assert p3["prompt"] == "only system"
-    for model in ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst"):
+    for model in ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6"):
         payload = imaging.build_payload(model, "a cat", "4K", "4:5")
         assert payload["provider"] == "openai"
         assert payload["model"] == model
+        assert payload["imageConfig"] == {"imageSize": "4K", "aspectRatio": "4:5"}
+    payload = imaging.build_payload("seedream-5-5", "a cat", "2K", "1:8")
+    assert payload["provider"] == "bytedance"
+    assert payload["model"] == "seedream-5-5"
+    assert payload["imageConfig"] == {"imageSize": "2K", "aspectRatio": "1:8"}
     print("OK  payload building + system prompt")
 
 
@@ -104,6 +111,11 @@ def test_validation():
                 ("gpt-image-2", "2K", "1:1", 5),
                 ("gpt-image-2.5-flare", "2K", "1:1", 5),
                 ("gpt-image-2.5-sunburst", "2K", "1:4", 0),
+                ("gpt-image-2.6", "2K", "1:4", 0),
+                ("gpt-image-2.6", "2K", "5:4", 5),
+                ("seedream-5-5", "4K", "1:1", 0),
+                ("seedream-5-5", "2K", "1:1", 11),
+                ("seedream-5-5", "2K", "4:5", 0),
                 ("wan2.7-image", "2K", "2:3", 0),
                 ("gemini-3-pro-image", "2K", "1:4", 0),
                 ("wan2.7-image-pro", "4K", "1:1", 1)]:
@@ -118,6 +130,8 @@ def test_validation():
     models.validate_request("gpt-image-2.5-flare", "4K", "4:5", 0)
     models.validate_request("gpt-image-2.5-sunburst", "2K", "5:4", 4)
     models.validate_request("gpt-image-2.5-sunburst", "4K", "21:9", 4)
+    models.validate_request("gpt-image-2.6", "2K", "5:4", 4)
+    models.validate_request("seedream-5-5", "1K", "4:1", 10)
     try:
         imaging.build_payload("gpt-image-2", "  ", "1K", "1:1")
         raise AssertionError("empty prompt accepted")

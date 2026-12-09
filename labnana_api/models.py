@@ -8,7 +8,7 @@ COMMON_ASPECT_RATIOS = [
     "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", "21:9",
 ]
 
-GPT_IMAGE_25_ASPECT_RATIOS = COMMON_ASPECT_RATIOS + ["4:5", "5:4"]
+GPT_IMAGE_EXTENDED_ASPECT_RATIOS = COMMON_ASPECT_RATIOS + ["4:5", "5:4"]
 
 EXTREME_ASPECT_RATIOS = ["1:4", "4:1", "1:8", "8:1"]
 
@@ -42,13 +42,13 @@ MODELS = {
     "gpt-image-2.5-flare": {
         "provider": "openai",
         "image_sizes": ["1K", "2K", "4K"],
-        "aspect_ratios": GPT_IMAGE_25_ASPECT_RATIOS,
+        "aspect_ratios": GPT_IMAGE_EXTENDED_ASPECT_RATIOS,
         "max_reference_images": 4,
     },
     "gpt-image-2.5-sunburst": {
         "provider": "openai",
         "image_sizes": ["1K", "2K", "4K"],
-        "aspect_ratios": GPT_IMAGE_25_ASPECT_RATIOS,
+        "aspect_ratios": GPT_IMAGE_EXTENDED_ASPECT_RATIOS,
         "max_reference_images": 4,
     },
     "wan2.7-image-pro": {
@@ -69,6 +69,21 @@ MODELS = {
     "seedream-5-0-pro": {
         "provider": "bytedance",
         "image_sizes": ["1K", "2K"],
+        "aspect_ratios": COMMON_ASPECT_RATIOS + EXTREME_ASPECT_RATIOS,
+        "max_reference_images": 10,
+        "credits": {"1K": 6, "2K": 15},
+    },
+    "gpt-image-2.6": {
+        "provider": "openai",
+        "image_sizes": ["1K", "2K", "4K"],
+        "aspect_ratios": GPT_IMAGE_EXTENDED_ASPECT_RATIOS,
+        "max_reference_images": 4,
+        "credits": {"1K": 4, "2K": 6, "4K": 10},
+    },
+    "seedream-5-5": {
+        "provider": "bytedance",
+        "image_sizes": ["1K", "2K"],
+        # The model-specific integration guide explicitly lists all 12 ratios.
         "aspect_ratios": COMMON_ASPECT_RATIOS + EXTREME_ASPECT_RATIOS,
         "max_reference_images": 10,
         "credits": {"1K": 6, "2K": 15},
