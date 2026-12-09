@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.0.6 - 2026-12-09
 
 - Added GPT-Image-2.6 and Seedream 5.5 to generation, credit estimation, and
   asynchronous task submission, with per-model size and reference-image limits.
+- Verified aspect ratios with the free estimate endpoint, including Seedream
+  5.5's `4:5`, `5:4`, and four extreme ratios.
 - Excluded development tests from the Comfy Registry installation package.
 
 ## 2.0.5 - 2026-10-22
