@@ -91,9 +91,10 @@ git clone https://github.com/exoticknight/ComfyUI-Labnana.git
 - Wan2.7:`1:1, 3:4, 4:3, 9:16, 16:9`;
 - Gemini 3 Pro Image 与 GPT-Image-2:截至 `21:9` 的 8 种通用比例;
 - GPT-Image-2.5 Flare、Sunburst 和 GPT-Image-2.6：8 种通用比例加 `4:5`、`5:4`；
-- Gemini 3.1 Flash Image 与 Seedream 5.0 Pro / 5.5：8 种通用比例加 `1:4, 4:1, 1:8, 8:1`。
+- Gemini 3.1 Flash Image 与 Seedream 5.0 Pro：8 种通用比例加 `1:4, 4:1, 1:8, 8:1`；
+- Seedream 5.5：下拉菜单中的 14 种比例全部可选，包括 `4:5`、`5:4` 和 4 种极端比例。
 
-Seedream 5.5 的极端比例以[接入指南](https://labnana.com/docs/openapi/guide)中的模型说明为准；接口参考文档说法不同，待用免费预估接口核实。
+免费预估接口已验证 Seedream 5.5 在 1K 下接受全部 14 种比例，在 2K 下也接受上述 6 种额外比例。
 
 GPT-Image-2.5 Flare 更快,Sunburst 细节更丰富;两档同价,具体积分由 **Estimate Credits** 节点按当前尺寸实时查询。
 

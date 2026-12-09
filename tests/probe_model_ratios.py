@@ -33,7 +33,7 @@ def main() -> int:
                 })
             except LabnanaError as exc:
                 print(f"{model} {ratio}: {exc}", file=sys.stderr)
-                if ratio == "1:1" or exc.code != 29003:
+                if ratio == "1:1" or exc.code not in (26019, 29003):
                     return 1
                 mismatches += expected
                 continue

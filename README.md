@@ -96,9 +96,10 @@ Aspect ratios depend on the model:
 - Wan2.7: `1:1, 3:4, 4:3, 9:16, 16:9`;
 - Gemini 3 Pro Image and GPT-Image-2: the eight common ratios through `21:9`;
 - GPT-Image-2.5 Flare, Sunburst and GPT-Image-2.6: the eight common ratios plus `4:5` and `5:4`;
-- Gemini 3.1 Flash Image and Seedream 5.0 Pro / 5.5: the eight common ratios plus `1:4, 4:1, 1:8, 8:1`.
+- Gemini 3.1 Flash Image and Seedream 5.0 Pro: the eight common ratios plus `1:4, 4:1, 1:8, 8:1`;
+- Seedream 5.5: all 14 ratios in the dropdown, including `4:5`, `5:4` and the four extreme ratios.
 
-Seedream 5.5's extreme ratios follow the [model-specific integration guide](https://labnana.com/docs/openapi/guide). The OpenAPI reference describes those ratios differently; live confirmation is pending.
+The free estimate endpoint accepted all 14 Seedream 5.5 ratios at 1K and confirmed the six extra ratios above at 2K.
 
 GPT-Image-2.5 Flare favors speed; Sunburst favors richer detail. Both tiers cost the same, and the **Estimate Credits** node returns the current price for the selected size.
 

@@ -115,7 +115,6 @@ def test_validation():
                 ("gpt-image-2.6", "2K", "5:4", 5),
                 ("seedream-5-5", "4K", "1:1", 0),
                 ("seedream-5-5", "2K", "1:1", 11),
-                ("seedream-5-5", "2K", "4:5", 0),
                 ("wan2.7-image", "2K", "2:3", 0),
                 ("gemini-3-pro-image", "2K", "1:4", 0),
                 ("wan2.7-image-pro", "4K", "1:1", 1)]:
@@ -132,6 +131,8 @@ def test_validation():
     models.validate_request("gpt-image-2.5-sunburst", "4K", "21:9", 4)
     models.validate_request("gpt-image-2.6", "2K", "5:4", 4)
     models.validate_request("seedream-5-5", "1K", "4:1", 10)
+    for ratio in ("4:5", "5:4"):
+        models.validate_request("seedream-5-5", "2K", ratio, 0)
     try:
         imaging.build_payload("gpt-image-2", "  ", "1K", "1:1")
         raise AssertionError("empty prompt accepted")
