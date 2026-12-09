@@ -20,7 +20,7 @@
 | `python_network_operations` | `nodes.py:400` 下载工作流提供的图片 URL；`labnana_api/client.py:232` 下载 Labnana 任务结果。两处 GET 都不使用持有 API Key 的客户端 Session。 |
 | `python_environment_manipulation` | `labnana_api/client.py:69,91` 读取 API Key 与自定义服务地址开关；`tests/test_offline.py:233` 等行临时设置并恢复测试进程的环境变量。 |
 
-发布前向 Registry 维护方申请人工复核，说明上述联网与密钥用途，再确认 Registry 状态和 Manager 安装路径。报告对应的是已上传的 2.0.5，而不是本地待发布版本。
+这份报告对应已上传的 2.0.5。下一版通过 `.comfyignore` 将 `tests/` 排除出安装包，源码仓库和 CI 仍保留测试。发布后先查新版本的 Registry 状态，并验证 Manager 安装；若仍为 `Flagged`，再按新报告申请人工复核。
 
 ## 二、自动同步目录（无需申请，源自 Registry / Manager 数据）
 

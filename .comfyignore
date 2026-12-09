@@ -1,0 +1,2 @@
+# Development tests stay in the source repository and CI.
+tests/
