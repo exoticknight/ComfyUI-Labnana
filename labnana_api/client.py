@@ -17,7 +17,8 @@ import requests
 
 DEFAULT_BASE_URL = "https://api.labnana.com"
 API_KEY_ENV = "LABNANA_API_KEY"
-CUSTOM_BASE_URL_ENV = "LABNANA_ALLOW_CUSTOM_BASE_URL"
+CUSTOM_BASE_URL_ENV = "LABNANA_API_BASE_URL"
+RESULT_IMAGE_HOST = "cdn.labnana.com"
 
 
 def _package_version():
@@ -63,6 +64,68 @@ class LabnanaError(RuntimeError):
         super().__init__(full)
 
 
+def _https_url(url):
+    # Reject characters that URL parsers and HTTP clients may interpret differently.
+    if not isinstance(url, str) or any(
+        ord(char) <= 32 or ord(char) == 127 or char == "\\" for char in url
+    ):
+        raise LabnanaError("Expected a valid HTTPS URL")
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        raise LabnanaError("Expected a valid HTTPS URL") from None
+    if (parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or "#" in url):
+        raise LabnanaError("Expected HTTPS without credentials or a fragment")
+    return parsed
+
+
+def _api_origin(url):
+    parsed = _https_url(url)
+    host = parsed.hostname
+    if (not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", host)
+            or parsed.netloc.lower() not in (host, f"{host}:443")
+            or parsed.path not in ("", "/") or "?" in url):
+        raise LabnanaError("API base URL must be an HTTPS origin on port 443")
+    return f"https://{host}"
+
+
+def _resolve_api_base_url(workflow_value):
+    configured = os.environ.get(CUSTOM_BASE_URL_ENV, "").strip()
+    approved = _api_origin(configured) if configured else DEFAULT_BASE_URL
+    requested = _api_origin(workflow_value) if workflow_value else DEFAULT_BASE_URL
+    if requested not in (DEFAULT_BASE_URL, approved):
+        raise LabnanaError(
+            f"A workflow cannot select a custom API endpoint. Configure the exact "
+            f"trusted HTTPS origin in {CUSTOM_BASE_URL_ENV} before starting ComfyUI."
+        )
+    # The legacy widget value is retained for workflow serialization, but never
+    # supplies the actual request authority.
+    return approved
+
+
+def _reject_redirect(response):
+    if 300 <= response.status_code < 400:
+        raise LabnanaError("HTTP redirection is not allowed",
+                           http_status=response.status_code)
+
+
+def download_result_image(url, timeout):
+    parsed = _https_url(url)
+    if parsed.netloc.lower() not in (RESULT_IMAGE_HOST, f"{RESULT_IMAGE_HOST}:443"):
+        raise LabnanaError(f"Image downloads require https://{RESULT_IMAGE_HOST}")
+    # Rebuild the authority from the trusted constant; keep signed query values.
+    safe_url = parsed._replace(netloc=RESULT_IMAGE_HOST).geturl()
+    with requests.Session() as media:
+        # Do not send the API key or implicit .netrc credentials.
+        media.trust_env = False
+        response = media.get(safe_url, timeout=timeout, allow_redirects=False)
+        _reject_redirect(response)
+        response.raise_for_status()
+        return response.content
+
+
 class LabnanaClient:
     def __init__(self, api_key="", base_url=DEFAULT_BASE_URL, timeout=300,
                  max_retries=3):
@@ -73,30 +136,7 @@ class LabnanaClient:
                 f"Client node or set the {API_KEY_ENV} environment variable. "
                 "Keys are created at https://labnana.com/api-keys"
             )
-        base_url = (base_url or DEFAULT_BASE_URL).rstrip("/")
-        parsed = urlsplit(base_url)
-        if (parsed.scheme not in ("http", "https") or not parsed.hostname
-                or parsed.username or parsed.password or parsed.query
-                or parsed.fragment):
-            raise LabnanaError(
-                "base_url must be an http(s) URL without credentials, query, "
-                "or fragment"
-            )
-        official_url = (
-            parsed.scheme == "https"
-            and parsed.hostname.lower() == "api.labnana.com"
-            and parsed.port in (None, 443)
-            and parsed.path in ("", "/")
-        )
-        allow_custom = os.environ.get(CUSTOM_BASE_URL_ENV, "").lower() in {
-            "1", "true", "yes", "on",
-        }
-        if not official_url and not allow_custom:
-            raise LabnanaError(
-                f"Refusing to send the API key to custom base URL '{base_url}'. "
-                f"Set {CUSTOM_BASE_URL_ENV}=1 only when you intentionally use "
-                "a trusted proxy or staging server."
-            )
+        base_url = _resolve_api_base_url(base_url)
         self.api_key = api_key
         self.base_url = base_url
         self.timeout = timeout
@@ -117,7 +157,7 @@ class LabnanaClient:
             try:
                 resp = self._session.request(
                     method, url, json=json_body, params=params,
-                    timeout=self.timeout,
+                    timeout=self.timeout, allow_redirects=False,
                 )
             except requests.RequestException as exc:
                 last_err = LabnanaError(f"Network error calling {path}: {exc}")
@@ -127,6 +167,7 @@ class LabnanaClient:
                     continue
                 raise last_err
 
+            _reject_redirect(resp)
             try:
                 payload = resp.json()
             except ValueError:
@@ -228,7 +269,5 @@ class LabnanaClient:
             time.sleep(max(poll_interval, 1.0))
 
     def download(self, url):
-        """Download a result image (public URL) -> bytes."""
-        resp = requests.get(url, timeout=self.timeout)
-        resp.raise_for_status()
-        return resp.content
+        """Download a result image from the approved Labnana CDN."""
+        return download_result_image(url, timeout=self.timeout)

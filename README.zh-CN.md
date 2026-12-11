@@ -40,7 +40,7 @@ git clone https://github.com/exoticknight/ComfyUI-Labnana.git
 1. 填入 **Labnana API Client** 节点的 `api_key` 字段;
 2. 设置环境变量 `LABNANA_API_KEY`(字段留空时自动读取,推荐,避免 Key 随工作流文件泄露)。
 
-为避免工作流把环境变量中的 Key 转发到其他主机,自定义 API 地址默认会被拒绝。使用可信代理或测试服务的开发者,需在启动 ComfyUI 前显式设置 `LABNANA_ALLOW_CUSTOM_BASE_URL=1`。
+API 默认请求 `https://api.labnana.com`，不跟随重定向。若部署者需要可信代理或测试服务，请在启动 ComfyUI 前把 `LABNANA_API_BASE_URL` 设为该服务的准确 HTTPS 源地址（443 端口，不含路径）。新配置取代 `LABNANA_ALLOW_CUSTOM_BASE_URL=1`。保留旧 `base_url` 控件以便载入已有工作流，但不能用它切换目标；留空、填官方地址或与部署者配置一致时，均使用部署者配置的地址。
 
 ## 快速上手:文生图
 
@@ -107,7 +107,7 @@ GPT-Image-2.5 Flare 更快,Sunburst 细节更丰富;两档同价,具体积分由
 - **Labnana Submit Task** — 只提交、立即返回 `task_id`,不等待;
 - **Labnana Get Task** — 之后任意时刻按 `task_id` 查询/等待任务并下载图片;
 - **Labnana List Tasks** — 分页浏览任务历史,可按状态过滤;
-- **Labnana Load Image From URL** — 把结果 URL(或任意图片 URL)加载为 IMAGE。
+- **Labnana Load Image From URL** — 把 `cdn.labnana.com` 的 HTTPS 结果图片加载为 IMAGE。下载不发送 Labnana API Key、不使用环境中的代理凭据，也不跟随重定向。其它来源的图片可先保存为文件，再用 ComfyUI 的 **Load Image** 节点导入。自动取图也采用同样的 CDN 限制。
 
 日常使用不需要它们——`Labnana Image Generation` 一个节点就完成了提交+等待+下载。
 

@@ -21,6 +21,7 @@ from .labnana_api import (
     LabnanaClient,
     LabnanaError,
 )
+from .labnana_api.client import download_result_image
 from .labnana_api.imaging import (
     build_payload,
     bytes_to_pil,
@@ -89,8 +90,8 @@ class LabnanaClientNode:
             "optional": {
                 "base_url": ("STRING", {
                     "default": DEFAULT_BASE_URL,
-                    "tooltip": "Official API endpoint. Custom URLs are blocked "
-                               f"unless {CUSTOM_BASE_URL_ENV}=1 is set."}),
+                    "tooltip": "Legacy field. For a trusted custom HTTPS endpoint, "
+                               f"configure {CUSTOM_BASE_URL_ENV} on the server."}),
                 "timeout": ("INT", {"default": 300, "min": 10, "max": 3600,
                                     "tooltip": "Per-request timeout (seconds)."}),
                 "max_retries": ("INT", {"default": 3, "min": 0, "max": 10,
@@ -371,7 +372,7 @@ class LabnanaListTasksNode:
 
 
 class LabnanaLoadImageFromURLNode:
-    """Utility: turn result URLs (or any image URLs) back into IMAGE tensors."""
+    """Utility: turn Labnana result URLs into IMAGE tensors."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -379,7 +380,7 @@ class LabnanaLoadImageFromURLNode:
             "required": {
                 "urls": ("STRING", {
                     "multiline": True, "default": "",
-                    "tooltip": "One image URL per line."}),
+                    "tooltip": "One Labnana CDN image URL per line."}),
             },
         }
 
@@ -387,19 +388,16 @@ class LabnanaLoadImageFromURLNode:
     RETURN_NAMES = ("images",)
     FUNCTION = "load"
     CATEGORY = f"{CATEGORY_ROOT}/Helpers"
-    DESCRIPTION = "Downloads image URLs (e.g. async task results) as an IMAGE batch."
+    DESCRIPTION = "Downloads Labnana CDN result images as an IMAGE batch."
 
     def load(self, urls):
-        import requests
         url_list = [u.strip() for u in urls.replace(",", "\n").splitlines()
                     if u.strip()]
         if not url_list:
             raise ValueError("No URLs given")
         pils = []
         for u in url_list:
-            resp = requests.get(u, timeout=120)
-            resp.raise_for_status()
-            pils.append(bytes_to_pil(resp.content))
+            pils.append(bytes_to_pil(download_result_image(u, timeout=120)))
         return (pils_to_image_batch(pils),)
 
 

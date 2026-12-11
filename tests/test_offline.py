@@ -10,6 +10,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
@@ -220,15 +221,22 @@ def test_example_workflows():
         print(f"OK  workflow {f.name}")
 
 
-def test_client():
-    saved = os.environ.pop("LABNANA_API_KEY", None)
-    saved_custom_url = os.environ.pop("LABNANA_ALLOW_CUSTOM_BASE_URL", None)
+def expect_policy_error(call, message):
     try:
-        try:
-            client_mod.LabnanaClient(api_key="")
-            raise AssertionError("empty key accepted")
-        except client_mod.LabnanaError as e:
-            assert "labnana.com/api-keys" in str(e)
+        call()
+    except client_mod.LabnanaError as exc:
+        assert message in str(exc), exc
+    else:
+        raise AssertionError("expected the request policy to reject the URL")
+
+
+def test_client():
+    with patch.dict(os.environ):
+        os.environ.pop("LABNANA_API_KEY", None)
+        os.environ.pop("LABNANA_API_BASE_URL", None)
+        expect_policy_error(
+            lambda: client_mod.LabnanaClient(api_key=""), "labnana.com/api-keys",
+        )
         c = client_mod.LabnanaClient(api_key="ls_test")
         assert c._session.headers["Authorization"] == "Bearer ls_test"
         assert c._session.headers["User-Agent"] == (
@@ -239,24 +247,95 @@ def test_client():
             if line.startswith("version = ")
         )
         assert client_mod.CLIENT_VERSION == version_line.split('"')[1]
-        try:
-            client_mod.LabnanaClient(
-                api_key="ls_test", base_url="https://example.com")
-            raise AssertionError("unapproved custom base URL accepted")
-        except client_mod.LabnanaError as e:
-            assert "LABNANA_ALLOW_CUSTOM_BASE_URL" in str(e)
+        assert c.base_url == "https://api.labnana.com"
+
+        cls = pkg.NODE_CLASS_MAPPINGS["LabnanaClient"]
         os.environ["LABNANA_ALLOW_CUSTOM_BASE_URL"] = "1"
-        custom = client_mod.LabnanaClient(
-            api_key="ls_test", base_url="https://staging.example.com/")
-        assert custom.base_url == "https://staging.example.com"
-    finally:
-        if saved is not None:
-            os.environ["LABNANA_API_KEY"] = saved
-        if saved_custom_url is None:
-            os.environ.pop("LABNANA_ALLOW_CUSTOM_BASE_URL", None)
-        else:
-            os.environ["LABNANA_ALLOW_CUSTOM_BASE_URL"] = saved_custom_url
-    print("OK  client auth + missing-key error")
+        expect_policy_error(
+            lambda: cls().create("ls_test", "https://other.example"),
+            "LABNANA_API_BASE_URL",
+        )
+        os.environ["LABNANA_API_BASE_URL"] = "https://staging.example:443/"
+        assert cls().create("ls_test")[0].base_url == "https://staging.example"
+        assert cls().create("ls_test", "https://staging.example/")[0].base_url == (
+            "https://staging.example"
+        )
+        expect_policy_error(
+            lambda: cls().create("ls_test", "https://other.example"),
+            "cannot select",
+        )
+        os.environ["LABNANA_API_BASE_URL"] = "http://staging.example"
+        expect_policy_error(lambda: cls().create("ls_test"), "HTTPS")
+
+        response = Mock(status_code=302)
+        with patch.object(c._session, "request", return_value=response) as request:
+            expect_policy_error(c.get_subscription, "redirection is not allowed")
+            request.assert_called_once_with(
+                "GET", "https://api.labnana.com/openapi/v1/user/subscription",
+                json=None, params=None, timeout=300, allow_redirects=False,
+            )
+            response.json.assert_not_called()
+    print("OK  client auth, operator-owned API origin and redirect rejection")
+
+
+def test_result_download_entrypoints():
+    png = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(png, format="PNG")
+    url = "https://cdn.labnana.com/result.png?signature=test"
+    client = client_mod.LabnanaClient(api_key="ls_test")
+    mapping = pkg.NODE_CLASS_MAPPINGS
+    helper = mapping["LabnanaLoadImageFromURL"]()
+    generate = mapping["LabnanaImageGeneration"]()
+    get_task = mapping["LabnanaGetTask"]()
+    response = Mock(status_code=200, content=png.getvalue())
+    task = {"status": "success", "images": [{"url": url}]}
+    with patch.object(client_mod.requests, "Session") as factory:
+        media = factory.return_value.__enter__.return_value
+        media.get.return_value = response
+        with (
+            patch.object(client, "generate_async", return_value={"taskId": "test"}),
+            patch.object(client, "wait_for_task", return_value=task),
+        ):
+            generated = generate.generate(
+                client, "test", "gemini-3-pro-image", "1K", "1:1", seed=0,
+            )
+            assert generated[0].shape == (1, 8, 8, 3)
+            assert generated[1:] == (url, "test")
+        with patch.object(client, "get_task", return_value=task):
+            fetched = get_task.fetch(client, "test", False, 5, 60)
+            assert fetched[0].shape == (1, 8, 8, 3)
+            assert fetched[1:3] == ("success", url)
+        assert helper.load(url)[0].shape == (1, 8, 8, 3)
+        assert media.get.call_count == 3
+        assert media.trust_env is False
+        for call in media.get.call_args_list:
+            assert call.args == (url,)
+            assert call.kwargs["allow_redirects"] is False
+            assert "headers" not in call.kwargs
+        media.get.reset_mock()
+        for invalid in (
+            "https://other.example/image.png",
+            "http://cdn.labnana.com/image.png",
+            "https://cdn.labnana.com:444/image.png",
+            "https://user@cdn.labnana.com/image.png",
+            "https://cdn.labnana.com.other.example/image.png",
+            "https://cdn.labnana.com/image.png#fragment",
+        ):
+            expect_policy_error(lambda invalid=invalid: helper.load(invalid), "HTTPS" if (
+                invalid.startswith("http:") or "@" in invalid or "#" in invalid
+            ) else "downloads require")
+        with patch.object(client, "get_task", return_value={
+            "status": "success", "images": [{"url": "https://other.example/result.png"}],
+        }):
+            expect_policy_error(
+                lambda: get_task.fetch(client, "test", False, 5, 60), "downloads require",
+            )
+        media.get.assert_not_called()
+
+        media.get.return_value = Mock(status_code=302)
+        expect_policy_error(lambda: helper.load(url), "redirection is not allowed")
+        media.get.assert_called_once_with(url, timeout=120, allow_redirects=False)
+    print("OK  generate, Get Task and URL loader share the offline download policy")
 
 
 if __name__ == "__main__":
@@ -268,4 +347,5 @@ if __name__ == "__main__":
     test_sync_response_parsing()
     test_example_workflows()
     test_client()
+    test_result_download_entrypoints()
     print("\nALL CHECKS PASSED")

@@ -40,10 +40,12 @@ Create a key (starts with `ls_`) at <https://labnana.com/api-keys>, then either:
 1. paste it into the `api_key` field of the **Labnana API Client** node, or
 2. set the `LABNANA_API_KEY` environment variable and leave the field empty — recommended, so the key never leaks into shared workflow JSON files.
 
-For safety, workflow-controlled custom API endpoints are blocked by default so
-an environment-provided key cannot be forwarded to another host. Developers
-using a trusted proxy or staging service can explicitly opt in by setting
-`LABNANA_ALLOW_CUSTOM_BASE_URL=1` before starting ComfyUI.
+API requests use `https://api.labnana.com` by default and never follow redirects.
+If you operate a trusted proxy or staging service, set `LABNANA_API_BASE_URL` to
+its exact HTTPS origin on port 443 before starting ComfyUI. This replaces
+`LABNANA_ALLOW_CUSTOM_BASE_URL=1`. The old `base_url` widget is retained so
+existing workflows load, but it cannot select a different endpoint. Blank,
+official, or matching legacy values use the server-configured endpoint.
 
 ## Quick start: text to image
 
@@ -112,7 +114,10 @@ For batch pipelines and fire-and-forget jobs, the async task API is exposed unde
 - **Labnana Submit Task** — submit only, returns a `task_id` immediately without waiting;
 - **Labnana Get Task** — fetch (or wait for) a task by `task_id` any time later and download its images;
 - **Labnana List Tasks** — paged generation history with status filter;
-- **Labnana Load Image From URL** — turn result URLs (or any image URL) back into an IMAGE batch.
+- **Labnana Load Image From URL** — turn HTTPS result URLs from `cdn.labnana.com` into an IMAGE batch. Downloads do
+not send the Labnana API key, use proxy credentials from the environment, or
+follow redirects. For other images, import a file with ComfyUI's **Load Image**
+node instead. The same CDN restriction applies to automatic result downloads.
 
 For normal use you never need these — `Labnana Image Generation` does submit + wait + download in one node.
 
